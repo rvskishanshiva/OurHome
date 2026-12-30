@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Our Home</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --surface: #141824;
+      --surface-2: #1c2233;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eef1f8;
+      --muted: #8b95b0;
+      --accent: #7c5cff;
+      --accent-hover: #6a48f5;
+      --danger: #ff4d6d;
+      --success: #2dd4bf;
+      --me-bubble: #7c5cff;
+      --them-bubble: #1e2538;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    /* ---------- LOBBY VIEW ---------- */
+    #lobbyView {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+      overflow-y: auto;
+    }
+
+    .logo {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #a78bfa, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      max-width: 340px;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .role-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .role-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .role-btn {
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .role-btn.active {
+      border-color: var(--accent);
+      background: rgba(124, 92, 255, 0.16);
+      color: #fff;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    #roomCodeInput {
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .status-banner {
+      margin-top: 14px;
+      font-size: 0.86rem;
+      min-height: 22px;
+      color: var(--muted);
+      max-width: 360px;
+    }
+    .status-banner.error { color: var(--danger); }
+    .status-banner.success { color: var(--success); }
+
+    /* ---------- CHAT VIEW ---------- */
+    #chatView {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .header-title {
+      font-size: 0.98rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+    }
+
+    .header-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .btn-burn { background: rgba(255, 77, 109, 0.18); color: var(--danger); }
+    .btn-burn:hover { background: rgba(255, 77, 109, 0.3); }
+    .btn-leave { background: var(--danger); }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+      position: relative;
+      animation: fadeIn 0.16s ease;
+    }
+
+    .msg-row.me { align-self: flex-end; align-items: flex-end; }
+    .msg-row.them { align-self: flex-start; align-items: flex-start; }
+
+    .bubble-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .msg-row.me .bubble-wrap {
+      flex-direction: row-reverse;
+    }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .bubble.has-img {
+      padding: 6px;
+    }
+
+    .chat-img {
+      display: block;
+      max-width: 240px;
+      max-height: 280px;
+      width: 100%;
+      object-fit: cover;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .img-caption {
+      padding: 6px 6px 2px;
+      font-size: 0.92rem;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+
+    .me .bubble {
+      background: var(--me-bubble);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .them .bubble {
+      background: var(--them-bubble);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* Message action buttons (React + Edit) */
+    .msg-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .action-btn:hover {
+      background: rgba(124, 92, 255, 0.22);
+      color: #fff;
+    }
+
+    .action-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Floating reaction picker */
+    .reaction-picker {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px;
+      margin-top: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      animation: fadeIn 0.12s ease;
+    }
+
+    .picker-emoji {
+      background: transparent;
+      border: none;
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 3px 5px;
+      border-radius: 50%;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .picker-emoji:hover {
+      transform: scale(1.25);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Reaction badges under bubble */
+    .reactions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .reaction-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .reaction-pill.mine {
+      border-color: var(--accent);
+      background: rgba(124, 92, 255, 0.2);
+    }
+
+    .msg-meta {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    .system-msg {
+      align-self: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin: 4px 0;
+      text-align: center;
+    }
+
+    /* ---------- CONTEXT BARS (EDIT & PHOTO PREVIEW) ---------- */
+    .context-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+    }
+
+    .preview-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    #previewThumb {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .preview-text {
+      font-size: 0.82rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .edit-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .cancel-chip {
+      background: rgba(255, 77, 109, 0.18);
+      color: var(--danger);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* ---------- COMPOSER BAR ---------- */
+    .chat-input-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-top: 1px solid var(--border);
+    }
+
+    #photoBtn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    #photoBtn:hover:not(:disabled) {
+      background: rgba(124, 92, 255, 0.2);
+      border-color: var(--accent);
+    }
+
+    #photoBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Contenteditable message box so Gboard GIFs/stickers work */
+    #messageInput {
+      flex: 1;
+      min-height: 42px;
+      max-height: 110px;
+      overflow-y: auto;
+      padding: 10px 16px;
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.35;
+      outline: none;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    #messageInput:focus {
+      border-color: var(--accent);
+    }
+
+    #messageInput:empty::before {
+      content: attr(data-placeholder);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    #sendBtn {
+      width: auto;
+      height: 42px;
+      border-radius: 999px;
+      padding: 0 20px;
+      flex-shrink: 0;
+    }
+
+    /* ---------- FULLSCREEN IMAGE LIGHTBOX ---------- */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+
+    #lightbox img {
+      max-width: 100%;
+      max-height: 90dvh;
+      border-radius: 12px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.6);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- LOBBY -->
+    <section id="lobbyView">
+      <div class="logo">Our Home</div>
+      <p class="subtitle">
+        Private 2-person chat. Messages, photos & GIFs temporary storage mein save hote hain aur 24 ghante baad auto-delete ho jaate hain.
+      </p>
+
+      <div class="card">
+        <div class="role-label">Aap kaun hain?</div>
+        <div class="role-group">
+          <button type="button" class="role-btn active" data-role="Sun">Sun</button>
+          <button type="button" class="role-btn" data-role="Angel">Angel</button>
+        </div>
+
+        <input id="roomCodeInput" type="text" maxlength="16" placeholder="ENTER SECRET CODE" autocomplete="off" />
+        <button id="enterBtn" class="btn btn-primary">Enter Private Room</button>
+      </div>
+
+      <div id="lobbyStatus" class="status-banner"></div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="chatView">
+      <header class="chat-header">
+        <div class="header-left">
+          <div class="header-title"><span class="dot"></span><span id="currentUserLabel"></span></div>
+          <div class="header-sub">Auto-deletes after 24 hours</div>
+        </div>
+        <div class="header-controls">
+          <button id="burnBtn" class="icon-btn btn-burn" title="Delete all messages now">Burn</button>
+          <button id="leaveBtn" class="icon-btn btn-leave">Exit</button>
+        </div>
+      </header>
+
+      <main id="messages"></main>
+
+      <!-- EDITING BAR -->
+      <div id="editBar" class="context-bar">
+        <div class="preview-left" style="flex-direction: column; align-items: flex-start; gap: 2px;">
+          <span class="edit-label">Editing message</span>
+          <span class="preview-text" id="editOriginalText"></span>
+        </div>
+        <button type="button" id="cancelEditBtn" class="cancel-chip">Cancel</button>
+      </div>
+
+      <!-- PHOTO / GIF PREVIEW -->
+      <div id="photoPreviewBar" class="context-bar">
+        <div class="preview-left">
+          <img id="previewThumb" src="" alt="Preview" />
+          <span class="preview-text" id="previewInfo">Ready to send</span>
+        </div>
+        <button type="button" id="cancelPhotoBtn" class="cancel-chip">Remove</button>
+      </div>
+
+      <form id="chatForm" class="chat-input-bar" autocomplete="off">
+        <input type="file" id="photoInput" accept="image/*" hidden />
+        <button type="button" id="photoBtn" title="Share a photo or GIF">📷</button>
+        <div
+          id="messageInput"
+          contenteditable="true"
+          role="textbox"
+          aria-multiline="true"
+          data-placeholder="Type a message or insert GIF..."
+        ></div>
+        <button id="sendBtn" type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- FULLSCREEN LIGHTBOX -->
+  <div id="lightbox">
+    <img id="lightboxImg" src="" alt="Full view" />
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbymTUgVwce-N5hIzLIWaElmesLWeLn1kpOB0ibBB4MlzAReA-76XrtGeTRTKSlQ3XXZ/exec";
+    const PERMANENT_CODE = "ANGELSUN";
+
+    const IMG_PREFIX = "__IMG__";
+    const GIF_PREFIX = "__GIF__";
+    const EDIT_PREFIX = "__EDIT__";
+    const REACT_PREFIX = "__REACT__";
+    const MAX_CELL_CHARS = 46000;
+    const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🔥", "👍"];
+
+    const lobbyView = document.getElementById("lobbyView");
+    const chatView = document.getElementById("chatView");
+    const roomCodeInput = document.getElementById("roomCodeInput");
+    const enterBtn = document.getElementById("enterBtn");
+    const lobbyStatus = document.getElementById("lobbyStatus");
+    const roleBtns = document.querySelectorAll(".role-btn");
+
+    const currentUserLabel = document.getElementById("currentUserLabel");
+    const messagesEl = document.getElementById("messages");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const burnBtn = document.getElementById("burnBtn");
+    const leaveBtn = document.getElementById("leaveBtn");
+
+    // Edit bar elements
+    const editBar = document.getElementById("editBar");
+    const editOriginalText = document.getElementById("editOriginalText");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+    // Photo / GIF elements
+    const photoInput = document.getElementById("photoInput");
+    const photoBtn = document.getElementById("photoBtn");
+    const photoPreviewBar = document.getElementById("photoPreviewBar");
+    const previewThumb = document.getElementById("previewThumb");
+    const previewInfo = document.getElementById("previewInfo");
+    const cancelPhotoBtn = document.getElementById("cancelPhotoBtn");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+
+    let currentRole = "Sun";
+    let pollTimer = null;
+    let lastRenderedHash = "";
+    let isFetching = false;
+    let pendingMedia = null; // { type: "img" | "gif", data: string }
+    let editingTargetTs = null;
+    let openPickerMsgId = null;
+
+    roleBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        roleBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentRole = btn.dataset.role;
+      });
+    });
+
+    function setLobbyStatus(msg, type = "") {
+      lobbyStatus.textContent = msg;
+      lobbyStatus.className = "status-banner" + (type ? " " + type : "");
+    }
+
+    function formatTime(ts) {
+      return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function getInputText() {
+      return (messageInput.innerText || "").replace(/\u00A0/g, " ").trim();
+    }
+
+    function setInputText(str) {
+      messageInput.textContent = str;
+    }
+
+    function isSafeImageSrc(url) {
+      return typeof url === "string" && (url.startsWith("https://") || url.startsWith("data:image/"));
+    }
+
+    function isDirectGifUrl(str) {
+      if (!/^https:\/\/\S+$/i.test(str)) return false;
+      return (
+        /\.gif(\?.*)?$/i.test(str) ||
+        /^https:\/\/media\d*\.tenor\.com\//i.test(str) ||
+        /^https:\/\/c\.tenor\.com\//i.test(str) ||
+        /^https:\/\/media\d*\.giphy\.com\//i.test(str)
+      );
+    }
+
+    // Lightbox controls
+    function openLightbox(src) {
+      if (!isSafeImageSrc(src)) return;
+      lightboxImg.src = src;
+      lightbox.style.display = "flex";
+    }
+    lightbox.addEventListener("click", () => {
+      lightbox.style.display = "none";
+      lightboxImg.src = "";
+    });
+
+    // Close reaction picker if clicking outside
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".reaction-picker") && !e.target.closest(".react-trigger")) {
+        if (openPickerMsgId) {
+          openPickerMsgId = null;
+          document.querySelectorAll(".reaction-picker").forEach(el => el.remove());
+        }
+      }
+    });
+
+    // Compress image in browser so it fits safely inside a Google Sheet cell
+    function compressImage(fileOrDataUrl) {
+      return new Promise((resolve, reject) => {
+        const loadImg = (src) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image file."));
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+
+            let maxDim = 640;
+            let quality = 0.72;
+            let dataUrl = "";
+
+            for (let attempt = 0; attempt < 8; attempt++) {
+              let width = img.width;
+              let height = img.height;
+
+              if (width > maxDim || height > maxDim) {
+                if (width > height) {
+                  height = Math.round((height * maxDim) / width);
+                  width = maxDim;
+                } else {
+                  width = Math.round((width * maxDim) / height);
+                  height = maxDim;
+                }
+              }
+
+              canvas.width = width;
+              canvas.height = height;
+              ctx.clearRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+
+              dataUrl = canvas.toDataURL("image/jpeg", quality);
+              if (dataUrl.length <= MAX_CELL_CHARS) {
+                return resolve(dataUrl);
+              }
+
+              quality = Math.max(0.35, quality - 0.1);
+              maxDim = Math.round(maxDim * 0.8);
+            }
+
+            if (dataUrl.length <= 49000) {
+              resolve(dataUrl);
+            } else {
+              reject(new Error("Image is too large to compress."));
+            }
+          };
+          img.src = src;
+        };
+
+        if (typeof fileOrDataUrl === "string") {
+          loadImg(fileOrDataUrl);
+        } else {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Could not read image."));
+          reader.onload = () => loadImg(reader.result);
+          reader.readAsDataURL(fileOrDataUrl);
+        }
+      });
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read file."));
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Handles photos, stickers, and GIFs from file picker OR mobile keyboard (Gboard)
+    async function handleIncomingImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      cancelEditMode();
+
+      photoBtn.disabled = true;
+      previewInfo.textContent = "Processing media...";
+      photoPreviewBar.style.display = "flex";
+
+      try {
+        if (file.type === "image/gif") {
+          const rawDataUrl = await readFileAsDataUrl(file);
+          if (rawDataUrl.length <= MAX_CELL_CHARS) {
+            pendingMedia = { type: "gif", data: rawDataUrl };
+            previewThumb.src = rawDataUrl;
+            previewInfo.textContent = "Animated GIF ready — tap Send";
+            messageInput.setAttribute("data-placeholder", "Add a caption (optional)...");
+            messageInput.focus();
+            return;
+          }
+          const compressed = await compressImage(rawDataUrl);
+          pendingMedia = { type: "img", data: compressed };
+          previewThumb.src = compressed;
+          previewInfo.textContent = "Large GIF compressed to preview (paste a GIF link for animation)";
+          messageInput.setAttribute("data-placeholder", "Add a caption (optional)...");
+          messageInput.focus();
+          return;
+        }
+
+        const compressed = await compressImage(file);
+        pendingMedia = { type: "img", data: compressed };
+        previewThumb.src = compressed;
+        previewInfo.textContent = "Photo ready — add a caption or tap Send";
+        messageInput.setAttribute("data-placeholder", "Add a caption (optional)...");
+        messageInput.focus();
+      } catch (err) {
+        alert(err.message || "Could not process image.");
+        clearPendingMedia();
+      } finally {
+        photoBtn.disabled = false;
+      }
+    }
+
+    function clearPendingMedia() {
+      pendingMedia = null;
+      photoInput.value = "";
+      previewThumb.src = "";
+      photoPreviewBar.style.display = "none";
+      if (!editingTargetTs) {
+        messageInput.setAttribute("data-placeholder", "Type a message or insert GIF...");
+      }
+    }
+
+    function startEditMode(msg) {
+      clearPendingMedia();
+      editingTargetTs = msg.ts;
+      const currentText = (msg.kind === "img" || msg.kind === "gif") ? (msg.caption || "") : (msg.text || "");
+      editOriginalText.textContent = currentText || "(no caption)";
+      editBar.style.display = "flex";
+      setInputText(currentText);
+      sendBtn.textContent = "Save";
+      photoBtn.disabled = true;
+      messageInput.focus();
+
+      const range = document.createRange();
+      const sel = window.getSelection();
+      range.selectNodeContents(messageInput);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    function cancelEditMode() {
+      editingTargetTs = null;
+      editBar.style.display = "none";
+      editOriginalText.textContent = "";
+      setInputText("");
+      sendBtn.textContent = "Send";
+      photoBtn.disabled = false;
+      messageInput.setAttribute("data-placeholder", "Type a message or insert GIF...");
+    }
+
+    photoBtn.addEventListener("click", () => photoInput.click());
+    cancelPhotoBtn.addEventListener("click", clearPendingMedia);
+    cancelEditBtn.addEventListener("click", cancelEditMode);
+
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files[0];
+      if (file) handleIncomingImageFile(file);
+    });
+
+    // Capture GIFs/stickers inserted via mobile keyboard (Gboard paste / beforeinput)
+    messageInput.addEventListener("paste", (e) => {
+      const dt = e.clipboardData;
+      if (!dt) return;
+
+      if (dt.files && dt.files.length > 0) {
+        const imgFile = Array.from(dt.files).find(f => f.type.startsWith("image/"));
+        if (imgFile) {
+          e.preventDefault();
+          handleIncomingImageFile(imgFile);
+          return;
+        }
+      }
+
+      const text = dt.getData("text/plain");
+      if (text) {
+        e.preventDefault();
+        document.execCommand("insertText", false, text);
+      }
+    });
+
+    messageInput.addEventListener("beforeinput", (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const imgFile = Array.from(e.dataTransfer.files).find(f => f.type.startsWith("image/"));
+        if (imgFile) {
+          e.preventDefault();
+          handleIncomingImageFile(imgFile);
+        }
+      }
+    });
+
+    messageInput.addEventListener("input", async () => {
+      const insertedImg = messageInput.querySelector("img");
+      if (!insertedImg) return;
+      const src = insertedImg.getAttribute("src") || "";
+      insertedImg.remove();
+
+      if (src.startsWith("https://")) {
+        cancelEditMode();
+        pendingMedia = { type: "gif", data: src };
+        previewThumb.src = src;
+        previewInfo.textContent = "GIF ready — tap Send";
+        photoPreviewBar.style.display = "flex";
+      } else if (src.startsWith("data:image/")) {
+        try {
+          const res = await fetch(src);
+          const blob = await res.blob();
+          const file = new File([blob], "keyboard-media", { type: blob.type || "image/gif" });
+          handleIncomingImageFile(file);
+        } catch (_) {}
+      }
+    });
+
+    messageInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    function processMessages(rawMessages) {
+      const msgMap = new Map();
+      const orderedIds = [];
+
+      for (const raw of rawMessages) {
+        const text = typeof raw.text === "string" ? raw.text : "";
+
+        if (text.startsWith(EDIT_PREFIX)) {
+          try {
+            const edit = JSON.parse(text.slice(EDIT_PREFIX.length));
+            const target = msgMap.get(String(edit.targetTs));
+            if (target && target.sender === raw.sender) {
+              if (target.kind === "img" || target.kind === "gif") {
+                target.caption = String(edit.text || "");
+              } else {
+                target.text = String(edit.text || "");
+              }
+              target.edited = true;
+            }
+          } catch (_) {}
+          continue;
+        }
+
+        if (text.startsWith(REACT_PREFIX)) {
+          try {
+            const react = JSON.parse(text.slice(REACT_PREFIX.length));
+            const target = msgMap.get(String(react.targetTs));
+            if (target && react.emoji) {
+              if (!target.reactions[react.emoji]) {
+                target.reactions[react.emoji] = new Set();
+              }
+              if (target.reactions[react.emoji].has(raw.sender)) {
+                target.reactions[react.emoji].delete(raw.sender);
+                if (target.reactions[react.emoji].size === 0) {
+                  delete target.reactions[react.emoji];
+                }
+              } else {
+                target.reactions[react.emoji].add(raw.sender);
+              }
+            }
+          } catch (_) {}
+          continue;
+        }
+
+        const id = String(raw.ts);
+        const item = {
+          id,
+          ts: raw.ts,
+          sender: raw.sender,
+          kind: "text",
+          text,
+          img: null,
+          caption: "",
+          edited: false,
+          reactions: {}
+        };
+
+        if (text.startsWith(IMG_PREFIX)) {
+          try {
+            const payload = JSON.parse(text.slice(IMG_PREFIX.length));
+            item.kind = "img";
+            item.img = payload.img;
+            item.caption = payload.caption || "";
+          } catch (_) {
+            item.text = "[Image could not be loaded]";
+          }
+        } else if (text.startsWith(GIF_PREFIX)) {
+          try {
+            const payload = JSON.parse(text.slice(GIF_PREFIX.length));
+            item.kind = "gif";
+            item.img = payload.url;
+            item.caption = payload.caption || "";
+          } catch (_) {
+            item.text = "[GIF could not be loaded]";
+          }
+        } else if (isDirectGifUrl(text.trim())) {
+          item.kind = "gif";
+          item.img = text.trim();
+          item.caption = "";
+        }
+
+        msgMap.set(id, item);
+        orderedIds.push(id);
+      }
+
+      return orderedIds.map(id => msgMap.get(id));
+    }
+
+    async function sendRawPayload(payloadText) {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          code: PERMANENT_CODE,
+          action: "send",
+          sender: currentRole,
+          text: payloadText
+        })
+      });
+    }
+
+    async function toggleReaction(targetTs, emoji) {
+      openPickerMsgId = null;
+      document.querySelectorAll(".reaction-picker").forEach(el => el.remove());
+      try {
+        await sendRawPayload(REACT_PREFIX + JSON.stringify({ targetTs, emoji }));
+        await fetchMessages();
+      } catch (err) {
+        console.error("Reaction error:", err);
+      }
+    }
+
+    function openReactionPicker(row, msg) {
+      document.querySelectorAll(".reaction-picker").forEach(el => el.remove());
+      if (openPickerMsgId === msg.id) {
+        openPickerMsgId = null;
+        return;
+      }
+      openPickerMsgId = msg.id;
+
+      const picker = document.createElement("div");
+      picker.className = "reaction-picker";
+
+      QUICK_REACTIONS.forEach(emoji => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "picker-emoji";
+        btn.textContent = emoji;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleReaction(msg.ts, emoji);
+        });
+        picker.appendChild(btn);
+      });
+
+      row.appendChild(picker);
+    }
+
+    function renderMessages(rawMessages) {
+      const hash = JSON.stringify(rawMessages);
+      if (hash === lastRenderedHash) return;
+      lastRenderedHash = hash;
+
+      const processed = processMessages(rawMessages);
+      messagesEl.innerHTML = "";
+      openPickerMsgId = null;
+
+      if (processed.length === 0) {
+        const sys = document.createElement("div");
+        sys.className = "system-msg";
+        sys.textContent = "Abhi koi message nahi hai. Saare messages, photos aur GIFs 24 ghante baad auto-delete ho jayenge.";
+        messagesEl.appendChild(sys);
+        return;
+      }
+
+      processed.forEach(msg => {
+        const isMe = msg.sender === currentRole;
+        const row = document.createElement("div");
+        row.className = `msg-row ${isMe ? "me" : "them"}`;
+
+        const wrap = document.createElement("div");
+        wrap.className = "bubble-wrap";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+
+        if ((msg.kind === "img" || msg.kind === "gif") && isSafeImageSrc(msg.img)) {
+          bubble.classList.add("has-img");
+
+          const imgEl = document.createElement("img");
+          imgEl.className = "chat-img";
+          imgEl.src = msg.img;
+          imgEl.alt = msg.kind === "gif" ? "Shared GIF" : "Shared photo";
+          imgEl.addEventListener("click", () => openLightbox(msg.img));
+          bubble.appendChild(imgEl);
+
+          if (msg.caption) {
+            const cap = document.createElement("div");
+            cap.className = "img-caption";
+            cap.textContent = msg.caption;
+            bubble.appendChild(cap);
+          }
+        } else {
+          bubble.textContent = msg.text;
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+
+        const reactBtn = document.createElement("button");
+        reactBtn.type = "button";
+        reactBtn.className = "action-btn react-trigger";
+        reactBtn.title = "React";
+        reactBtn.textContent = "😊";
+        reactBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openReactionPicker(row, msg);
+        });
+        actions.appendChild(reactBtn);
+
+        if (isMe) {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "action-btn";
+          editBtn.title = "Edit message";
+          editBtn.textContent = "✏️";
+          editBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            startEditMode(msg);
+          });
+          actions.appendChild(editBtn);
+        }
+
+        wrap.appendChild(bubble);
+        wrap.appendChild(actions);
+        row.appendChild(wrap);
+
+        const reactionEntries = Object.entries(msg.reactions);
+        if (reactionEntries.length > 0) {
+          const rBar = document.createElement("div");
+          rBar.className = "reactions-bar";
+
+          reactionEntries.forEach(([emoji, usersSet]) => {
+            const pill = document.createElement("button");
+            pill.type = "button";
+            pill.className = "reaction-pill" + (usersSet.has(currentRole) ? " mine" : "");
+            pill.textContent = usersSet.size > 1 ? `${emoji} ${usersSet.size}` : emoji;
+            pill.title = Array.from(usersSet).join(", ");
+            pill.addEventListener("click", () => toggleReaction(msg.ts, emoji));
+            rBar.appendChild(pill);
+          });
+
+          row.appendChild(rBar);
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.textContent = `${msg.sender} • ${formatTime(msg.ts)}${msg.edited ? " • edited" : ""}`;
+        row.appendChild(meta);
+
+        messagesEl.appendChild(row);
+      });
+
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function fetchMessages() {
+      if (isFetching) return;
+      isFetching = true;
+      try {
+        const res = await fetch(`${SCRIPT_URL}?code=${encodeURIComponent(PERMANENT_CODE)}&t=${Date.now()}`);
+        const data = await res.json();
+        if (data.ok) {
+          renderMessages(data.messages || []);
+        }
+      } catch (err) {
+        console.error("Fetch error:", err);
+      } finally {
+        isFetching = false;
+      }
+    }
+
+    async function enterRoom() {
+      const code = roomCodeInput.value.trim().toUpperCase();
+      if (code !== PERMANENT_CODE) {
+        setLobbyStatus("Galat secret code.", "error");
+        return;
+      }
+
+      enterBtn.disabled = true;
+      setLobbyStatus("Connecting...");
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?code=${encodeURIComponent(PERMANENT_CODE)}&t=${Date.now()}`);
+        const data = await res.json();
+        if (!data.ok) {
+          setLobbyStatus("Access denied.", "error");
+          enterBtn.disabled = false;
+          return;
+        }
+
+        currentUserLabel.textContent = currentRole;
+        lobbyView.style.display = "none";
+        chatView.style.display = "flex";
+        setLobbyStatus("");
+        renderMessages(data.messages || []);
+        messageInput.focus();
+
+        pollTimer = setInterval(fetchMessages, 3000);
+      } catch (err) {
+        setLobbyStatus("Connect nahi ho paya. Apps Script URL aur permissions check karein.", "error");
+        enterBtn.disabled = false;
+      }
+    }
+
+    enterBtn.addEventListener("click", enterRoom);
+    roomCodeInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") enterRoom();
+    });
+
+    chatForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      const text = getInputText();
+
+      if (editingTargetTs !== null) {
+        const targetTs = editingTargetTs;
+        cancelEditMode();
+        sendBtn.disabled = true;
+        photoBtn.disabled = true;
+        sendBtn.textContent = "...";
+
+        try {
+          await sendRawPayload(EDIT_PREFIX + JSON.stringify({ targetTs, text }));
+          await fetchMessages();
+        } catch (err) {
+          console.error("Edit error:", err);
+        } finally {
+          sendBtn.disabled = false;
+          photoBtn.disabled = false;
+          sendBtn.textContent = "Send";
+          messageInput.focus();
+        }
+        return;
+      }
+
+      if (!text && !pendingMedia) return;
+
+      let payloadText = text;
+      if (pendingMedia) {
+        if (pendingMedia.type === "gif") {
+          payloadText = GIF_PREFIX + JSON.stringify({
+            url: pendingMedia.data,
+            caption: text.slice(0, 300)
+          });
+        } else {
+          payloadText = IMG_PREFIX + JSON.stringify({
+            img: pendingMedia.data,
+            caption: text.slice(0, 300)
+          });
+        }
+      }
+
+      setInputText("");
+      clearPendingMedia();
+      sendBtn.disabled = true;
+      photoBtn.disabled = true;
+      sendBtn.textContent = "...";
+
+      try {
+        await sendRawPayload(payloadText);
+        await fetchMessages();
+      } catch (err) {
+        console.error("Send error:", err);
+      } finally {
+        sendBtn.disabled = false;
+        photoBtn.disabled = false;
+        sendBtn.textContent = "Send";
+        messageInput.focus();
+      }
+    });
+
+    burnBtn.addEventListener("click", async () => {
+      if (!confirm("Saare messages, photos aur GIFs abhi permanently delete karne hain?")) return;
+      burnBtn.disabled = true;
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            code: PERMANENT_CODE,
+            action: "burn"
+          })
+        });
+        lastRenderedHash = "";
+        cancelEditMode();
+        clearPendingMedia();
+        await fetchMessages();
+      } catch (err) {
+        console.error("Burn error:", err);
+      } finally {
+        burnBtn.disabled = false;
+      }
+    });
+
+    leaveBtn.addEventListener("click", () => {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      lastRenderedHash = "";
+      cancelEditMode();
+      clearPendingMedia();
+      messagesEl.innerHTML = "";
+      roomCodeInput.value = "";
+      enterBtn.disabled = false;
+      chatView.style.display = "none";
+      lobbyView.style.display = "flex";
+    });
+  </script>
+</body>
+</html>
