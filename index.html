@@ -1649,6 +1649,13 @@
     const EDIT_PREFIX = "__EDIT__";
     const REACT_PREFIX = "__REACT__";
     const CALL_PREFIX = "__CALL__";
+    const PRESENCE_PREFIX = "__PRESENCE__";
+    const presenceSession = Date.now().toString(36) + Math.random().toString(36).slice(2);
+    const presenceByRole = new Map();
+    let presenceTimer = null;
+    let presenceSending = false;
+    let backendHealthy = false;
+    const boundSignalConnections = new WeakSet();
     const MAX_CELL_CHARS = 46000;
     const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🔥", "👍"];
 
@@ -1779,6 +1786,7 @@
     let mediaConnectTimeout = null;
     let callTimerInterval = null;
     let toneInterval = null;
+    const activeTones = new Set();
     let audioCtx = null;
     const handledCallIds = new Set();
 
@@ -1794,8 +1802,45 @@
     }
 
     function setConnectionHealthy(ok) {
-      connDot.classList.toggle("offline", !ok);
-      headerSubText.textContent = ok ? "Auto-deletes after 24 hours" : "Reconnecting… check internet";
+      backendHealthy = ok;
+      updatePresenceUI();
+    }
+
+    function updatePresenceUI() {
+      const last = presenceByRole.get(getPartnerRole());
+      const online = !!(last && last.online && Date.now() - last.at < 65000);
+      connDot.classList.toggle("offline", !online);
+      headerSubText.textContent = !backendHealthy ? "Reconnecting… check internet" :
+        online ? getPartnerRole() + " is online" : getPartnerRole() + " is offline";
+    }
+
+    function readPresence(messages) {
+      for (const raw of messages) {
+        if (typeof raw.text !== "string" || !raw.text.startsWith(PRESENCE_PREFIX)) continue;
+        try {
+          const p = JSON.parse(raw.text.slice(PRESENCE_PREFIX.length));
+          const role = raw.sender;
+          const at = Number(p.at);
+          if (!Number.isFinite(at) || at > Date.now() + 10000) continue;
+          const previous = presenceByRole.get(role);
+          if (!previous || at >= previous.at) presenceByRole.set(role, { at, online: p.online !== false });
+        } catch (_) {}
+      }
+      updatePresenceUI();
+    }
+
+    async function sendPresence(online = true) {
+      if (!inRoom || presenceSending) return;
+      presenceSending = true;
+      try {
+        await sendRawPayload(PRESENCE_PREFIX + JSON.stringify({ session: presenceSession, at: Date.now(), online }));
+      } catch (_) {} finally { presenceSending = false; }
+    }
+
+    function startPresence() {
+      clearInterval(presenceTimer);
+      sendPresence();
+      presenceTimer = setInterval(() => sendPresence(), 25000);
     }
 
     roleBtns.forEach(btn => {
@@ -2123,6 +2168,7 @@
       rawMessages.forEach((raw, idx) => {
         const text = typeof raw.text === "string" ? raw.text : "";
 
+        if (text.startsWith(PRESENCE_PREFIX)) return;
         if (text.startsWith("__GIF__") || text.startsWith("__GCHUNK__")) {
           return;
         }
@@ -2394,6 +2440,7 @@
     }
 
     function renderMessages(rawMessages) {
+      readPresence(rawMessages);
       const hash = JSON.stringify(rawMessages);
       if (hash === lastRenderedHash) return;
       lastRenderedHash = hash;
@@ -2655,6 +2702,8 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + duration);
           osc.connect(gain);
           gain.connect(ctx.destination);
+          activeTones.add(osc);
+          osc.onended = () => { activeTones.delete(osc); try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
           osc.start(now + idx * 0.08);
           osc.stop(now + idx * 0.08 + duration + 0.02);
         } catch (_) {}
@@ -2679,6 +2728,8 @@
         clearInterval(toneInterval);
         toneInterval = null;
       }
+      activeTones.forEach(osc => { try { osc.stop(); } catch (_) {} });
+      activeTones.clear();
     }
 
     function startCallTimer() {
@@ -2797,14 +2848,12 @@
       stopRingtone();
       stopCallTimer();
 
-      if (activeMediaCall) {
-        try { activeMediaCall.close(); } catch (_) {}
-        activeMediaCall = null;
-      }
-      if (activeSignalConn) {
-        try { activeSignalConn.close(); } catch (_) {}
-        activeSignalConn = null;
-      }
+      const oldMedia = activeMediaCall;
+      const oldSignal = activeSignalConn;
+      activeMediaCall = null;
+      activeSignalConn = null;
+      if (oldMedia) { try { oldMedia.close(); } catch (_) {} }
+      if (oldSignal) { try { oldSignal.close(); } catch (_) {} }
 
       stopLocalTracks();
       remoteVideo.srcObject = null;
@@ -2812,6 +2861,7 @@
 
       callState = "idle";
       activeCall = null;
+      acceptCallBtn.disabled = false;
       currentFacingMode = "user";
       isMuted = false;
       isCamOff = false;
@@ -2837,9 +2887,16 @@
     }
 
     function bindSignalConn(conn) {
+      if (boundSignalConnections.has(conn)) return;
+      boundSignalConnections.add(conn);
       conn.on("data", (data) => {
         if (!data || typeof data !== "object") return;
         if (!activeCall || data.callId !== activeCall.callId) return;
+        if (conn !== activeSignalConn) {
+          const old = activeSignalConn;
+          activeSignalConn = conn;
+          if (old && old !== conn) { try { old.close(); } catch (_) {} }
+        }
 
         if (data.type === "call-ringing") {
           if (callState === "outgoing") {
@@ -2880,7 +2937,10 @@
 
     function attachRemoteStream(mediaCall) {
       mediaCall.on("stream", (remoteStream) => {
-        if (activeMediaCall !== mediaCall) return;
+        if (activeMediaCall !== mediaCall || !activeCall) return;
+        clearTimeout(ringTimeout);
+        ringTimeout = null;
+        stopRingtone();
         clearTimeout(mediaConnectTimeout);
         mediaConnectTimeout = null;
 
@@ -2984,16 +3044,14 @@
         });
 
         p.on("connection", (conn) => {
-          if (!activeSignalConn || !activeSignalConn.open) {
-            activeSignalConn = conn;
-          }
           bindSignalConn(conn);
+          if (activeCall && activeCall.remotePeerId === conn.peer && !activeSignalConn) activeSignalConn = conn;
         });
 
         // Caller receives media call directly from Callee upon Accept
         p.on("call", (incomingMediaCall) => {
           const meta = incomingMediaCall.metadata || {};
-          const matchesActive = activeCall && activeCall.callId === meta.callId && localStream && (callState === "outgoing" || callState === "active");
+          const matchesActive = activeCall && activeCall.callId === meta.callId && activeCall.direction === "out" && localStream && !activeMediaCall && (callState === "outgoing" || callState === "active");
           if (matchesActive) {
             clearTimeout(ringTimeout);
             stopRingtone();
@@ -3152,9 +3210,11 @@
           return;
         }
         localStream = stream;
+        localVideo.muted = true;
         localVideo.srcObject = stream;
         if (callType === "video") localPip.style.display = "block";
       } catch (err) {
+        if (!activeCall || activeCall.callId !== callId) return;
         resetCallState();
         showToast(friendlyMediaError(err), 3800);
         return;
@@ -3190,7 +3250,9 @@
     }
 
     async function acceptIncomingCall() {
-      if (callState !== "incoming" || !activeCall) return;
+      if (callState !== "incoming" || !activeCall || activeCall.accepting) return;
+      activeCall.accepting = true;
+      acceptCallBtn.disabled = true;
 
       getAudioContext();
       remoteVideo.muted = false;
@@ -3207,8 +3269,10 @@
           return;
         }
         localStream = stream;
+        localVideo.muted = true;
         localVideo.srcObject = stream;
       } catch (err) {
+        if (!activeCall || activeCall.callId !== callId) return;
         sendSignal({ type: "call-decline", callId });
         logCallEvent(callId, callType, "declined", 0, partner);
         resetCallState();
@@ -3235,11 +3299,12 @@
       if (activeSignalConn && activeSignalConn.open) {
         sendSignal({ type: "call-accept", callId });
       } else if (remotePeerId && peer) {
-        const conn = peer.connect(remotePeerId, { reliable: true });
+        const conn = activeSignalConn && !activeSignalConn.open ? activeSignalConn :
+          peer.connect(remotePeerId, { reliable: true });
         activeSignalConn = conn;
         bindSignalConn(conn);
         conn.on("open", () => {
-          if (activeCall && activeCall.callId === callId) {
+          if (activeCall && activeCall.callId === callId && activeSignalConn === conn) {
             sendSignal({ type: "call-accept", callId });
           }
         });
@@ -3389,6 +3454,7 @@
     // Wake up polling & call service immediately when returning to the tab
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && inRoom) {
+        sendPresence();
         fetchMessages(true);
         if (peer && peer.disconnected && !peer.destroyed) {
           try { peer.reconnect(); } catch (_) {}
@@ -3450,7 +3516,8 @@
         messageInput.focus();
 
         clearInterval(pollTimer);
-        pollTimer = setInterval(() => fetchMessages(false), 2500);
+        startPresence();
+        pollTimer = setInterval(() => { updatePresenceUI(); fetchMessages(false); }, 2500);
         ensurePeerReady().catch(() => {});
       } catch (err) {
         setLobbyStatus("Connect nahi ho paya. Internet ya Apps Script URL check karein.", "error");
@@ -3559,6 +3626,9 @@
 
     leaveBtn.addEventListener("click", () => {
       if (callState !== "idle") endCurrentCall(true);
+      sendPresence(false);
+      clearInterval(presenceTimer);
+      presenceTimer = null;
       inRoom = false;
       destroyPeer();
       clearInterval(pollTimer);
